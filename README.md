@@ -1,3 +1,5 @@
+made with a lot of help from Claude :(
+
 # WorldPeace
 
 A multiplayer strategy wargame on an **n × n** grid, played in the browser.
