@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorldPeace</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>WorldPeace</h1>
+    <p class="tagline">A host-run wargame on an n &times; n grid. Last country standing wins.</p>
+  </header>
+
+  <main>
+    <p id="announcer" class="announcer" aria-live="polite"></p>
+
+    <!-- ===================== Lobby forms (no game yet) ===================== -->
+    <section id="create-section" aria-labelledby="create-heading">
+      <h2 id="create-heading">Create a game</h2>
+      <p class="hint">You become the host: you approve join requests, set the rules below, start the game, and play as an ordinary player.</p>
+      <form id="create-form" novalidate>
+        <p class="field">
+          <label for="create-name">Your name (host)</label>
+          <input id="create-name" name="host_name" type="text" autocomplete="nickname" maxlength="40" required>
+        </p>
+        <p class="field">
+          <label for="create-country">Country avatar</label>
+          <select id="create-country" name="host_country" required>
+            <option value="">Choose a country</option>
+          </select>
+        </p>
+        <p class="field">
+          <label for="create-email">Email for session summaries (optional)</label>
+          <input id="create-email" name="host_email" type="email" autocomplete="email">
+        </p>
+        <p class="field">
+          <label for="create-max">Max players</label>
+          <input id="create-max" name="max_players" type="number" min="2" max="64" value="14" inputmode="numeric">
+        </p>
+        <p class="field">
+          <label for="create-start-points">Starting action points</label>
+          <input id="create-start-points" name="starting_points" type="number" min="0" value="0" inputmode="numeric">
+        </p>
+        <p class="field">
+          <label for="create-time">Daily session time (UTC)</label>
+          <input id="create-time" name="session_time_utc" type="time" value="22:00">
+        </p>
+        <p class="field sub-field">
+          <label for="create-cooldown">Session cooldown (minutes)</label>
+          <input id="create-cooldown" name="session_cooldown_minutes" type="number" min="1" max="1440" value="1440" inputmode="numeric" aria-describedby="create-cooldown-hint">
+          <span id="create-cooldown-hint" class="hint">Time between sessions, from 1 minute to 1440 (one day). Sessions run at the session time and every cooldown after it.</span>
+        </p>
+        <p class="field">
+          <label for="create-board">Board size (tiles per side)</label>
+          <input id="create-board" name="board_size" type="number" min="5" max="100" placeholder="Auto" inputmode="numeric" aria-describedby="create-board-hint">
+          <span id="create-board-hint" class="hint">5 to 100. Leave blank to size the board automatically from the number of players.</span>
+        </p>
+        <button type="submit" class="primary">Create game</button>
+      </form>
+    </section>
+
+    <section id="join-section" aria-labelledby="join-heading">
+      <h2 id="join-heading">Join a game</h2>
+      <p class="hint">Ask the host for the game ID. The host must approve your request before the game starts.</p>
+      <form id="join-form" novalidate>
+        <p class="field">
+          <label for="join-game-id">Game ID</label>
+          <input id="join-game-id" name="game_id" type="text" autocomplete="off" required>
+        </p>
+        <p class="field">
+          <label for="join-name">Your name</label>
+          <input id="join-name" name="player_name" type="text" autocomplete="nickname" maxlength="40" required>
+        </p>
+        <p class="field">
+          <label for="join-country">Country avatar</label>
+          <select id="join-country" name="country_code" required>
+            <option value="">Choose a country</option>
+          </select>
+        </p>
+        <p class="field">
+          <label for="join-email">Email for session summaries (optional)</label>
+          <input id="join-email" name="email" type="email" autocomplete="email">
+        </p>
+        <button type="submit" class="primary">Join game</button>
+      </form>
+    </section>
+
+    <!-- ===================== In-game: board first, sidebar second ===================== -->
+    <section id="victory-section" aria-labelledby="victory-heading" hidden>
+      <h2 id="victory-heading">Game finished</h2>
+      <p id="victory-text"></p>
+    </section>
+
+    <section id="board-section" aria-labelledby="board-heading" hidden>
+      <div class="board-head">
+        <h2 id="board-heading">Board</h2>
+        <div class="zoom" role="group" aria-label="Board zoom">
+          <button type="button" id="zoom-out" class="secondary small" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="zoom-fit" class="secondary small">Fit board</button>
+          <button type="button" id="zoom-in" class="secondary small" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <p id="board-help" class="visually-hidden">Click a tile, or press Enter on it, to see what you can do there. Arrow keys move between tiles; Escape closes the tile menu.</p>
+      <div class="board-wrap" id="board-wrap">
+        <div id="board" role="grid" aria-labelledby="board-heading" aria-describedby="board-help"></div>
+      </div>
+      <div id="tile-menu" class="tile-menu" role="dialog" aria-labelledby="tile-menu-title" hidden>
+        <h3 id="tile-menu-title"></h3>
+        <p id="tile-menu-detail" class="tile-menu-detail"></p>
+        <div id="tile-menu-actions" class="tile-menu-actions"></div>
+        <button type="button" id="tile-menu-close" class="secondary">Close</button>
+      </div>
+    </section>
+
+    <div id="sidebar" class="sidebar">
+      <section id="status-panel" aria-labelledby="status-heading" hidden>
+        <h2 id="status-heading">Your status</h2>
+        <ul class="stats">
+          <li id="stat-who"></li>
+          <li id="stat-status"></li>
+          <li>Action points: <strong id="stat-ap">0</strong> available</li>
+          <li>Range: <strong id="stat-range">0</strong> tiles</li>
+          <li>Hearts: <strong id="stat-hearts">0</strong> remaining</li>
+        </ul>
+      </section>
+
+      <section id="actions-panel" aria-labelledby="actions-heading" hidden>
+        <h2 id="actions-heading">Actions</h2>
+        <p class="hint" id="actions-help">Tip: click a tile for its options. Or pick an action here, then a tile. Move, Attack and Give AP cost one point each; Extend Range costs two.</p>
+        <div class="action-buttons" role="group" aria-labelledby="actions-heading">
+          <button type="button" class="action" data-action="move" aria-pressed="false">Move</button>
+          <button type="button" class="action" data-action="attack" aria-pressed="false">Attack</button>
+          <button type="button" class="action" data-action="give_ap" aria-pressed="false">Give AP</button>
+          <button type="button" class="action" data-action="extend_range">Extend Range</button>
+          <button type="button" id="cancel-mode" class="secondary" hidden>Cancel selection</button>
+        </div>
+        <p id="mode-text" class="mode-text"></p>
+      </section>
+
+
+      <section id="jury-panel" aria-labelledby="jury-heading" hidden>
+        <h2 id="jury-heading">The Jury</h2>
+        <p class="hint">You have been eliminated, so you sit on the Jury. Once per session you may vote for a living player. Any player with 3 or more votes when the next session starts gets 1 extra point. You can change your vote until then.</p>
+        <p class="field">
+          <label for="jury-select">Living player to vote for</label>
+          <select id="jury-select"></select>
+        </p>
+        <button type="button" id="jury-vote-btn" class="primary">Vote</button>
+        <button type="button" id="jury-abstain-btn" class="secondary">Abstain</button>
+        <p id="jury-current"></p>
+      </section>
+
+      <section id="waiting-section" aria-labelledby="waiting-heading" hidden>
+        <h2 id="waiting-heading">Lobby</h2>
+        <p id="waiting-text"></p>
+      </section>
+
+      <section id="host-panel" aria-labelledby="host-heading" hidden>
+        <h2 id="host-heading">Host controls</h2>
+        <h3 id="pending-heading">Join requests</h3>
+        <p id="pending-empty" class="hint">No pending requests.</p>
+        <ul id="pending-list" class="plain-list" aria-labelledby="pending-heading"></ul>
+        <form id="config-form" novalidate>
+          <h3>Game settings</h3>
+          <p class="field">
+            <label for="cfg-max">Max players</label>
+            <input id="cfg-max" type="number" min="2" max="64" inputmode="numeric">
+          </p>
+          <p class="field">
+            <label for="cfg-start-points">Starting action points</label>
+            <input id="cfg-start-points" type="number" min="0" inputmode="numeric">
+          </p>
+          <p class="field">
+            <label for="cfg-time">Daily session time (UTC)</label>
+            <input id="cfg-time" type="time">
+          </p>
+          <p class="field sub-field">
+            <label for="cfg-cooldown">Session cooldown (minutes)</label>
+            <input id="cfg-cooldown" type="number" min="1" max="1440" inputmode="numeric" aria-describedby="cfg-cooldown-hint">
+            <span id="cfg-cooldown-hint" class="hint">1 to 1440 (one day).</span>
+          </p>
+          <p class="field">
+            <label for="cfg-board">Board size (tiles per side)</label>
+            <input id="cfg-board" type="number" min="5" max="100" placeholder="Auto" inputmode="numeric" aria-describedby="cfg-board-hint">
+            <span id="cfg-board-hint" class="hint">5 to 100. Blank means automatic.</span>
+          </p>
+          <button type="submit" class="secondary">Save settings</button>
+        </form>
+        <button type="button" id="start-btn" class="primary">Start game</button>
+      </section>
+
+      <section id="game-info" aria-labelledby="game-info-heading" hidden>
+        <h2 id="game-info-heading" tabindex="-1">Game <span id="game-id-text"></span></h2>
+        <p>Game ID to share: <strong id="game-id-share"></strong></p>
+        <p id="game-phase"></p>
+        <p id="session-info"></p>
+        <button type="button" id="leave-btn" class="secondary">Leave this game view</button>
+      </section>
+
+      <section id="roster-section" aria-labelledby="roster-heading" hidden>
+        <h2 id="roster-heading">Players</h2>
+        <p class="hint">Select a player to find them on the board.</p>
+        <ul id="roster" class="plain-list"></ul>
+      </section>
+
+      <section id="log-section" aria-labelledby="log-heading" hidden>
+        <details id="log-details">
+          <summary><h2 id="log-heading">Game log</h2> <span id="log-count" class="hint"></span></summary>
+          <ul id="log" class="plain-list"></ul>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>All rules are checked by the host server. See <code>docs/RULES_SPEC.md</code> for the full rules.</p>
+  </footer>
+</body>
+</html>

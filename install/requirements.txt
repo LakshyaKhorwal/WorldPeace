@@ -1,0 +1,6 @@
+fastapi>=0.115.0
+uvicorn>=0.30.0
+websockets>=13.0
+pydantic>=2.10.0
+pydantic-settings>=2.6.0
+APScheduler>=3.10.4,<4.0
