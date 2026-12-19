@@ -1,0 +1,289 @@
+/* WorldPeace: functional-first, accessible styling.
+   All text/background pairs below meet WCAG 2.x AA contrast (>= 4.5:1). */
+:root {
+  --bg: #ffffff;
+  --fg: #1b1b1b;
+  --muted: #4a4a4a;
+  --border: #6b6b6b;
+  --accent: #0b4f9c;        /* 8.0:1 on white */
+  --accent-fg: #ffffff;
+  --self-bg: #0b4f9c;
+  --self-fg: #ffffff;
+  --other-bg: #fff1c2;      /* with --fg: 15:1 */
+  --range-bg: #dcebfa;      /* with --fg: 14:1 */
+  --empty-bg: #ffffff;
+  --danger: #a1001c;        /* 7.6:1 on white */
+  --focus: #c2410c;
+  --panel-bg: #f6f7f9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 0.5rem 1rem;
+}
+.skip-link:focus { left: 1rem; z-index: 10; }
+
+.site-header, .site-footer {
+  padding: 0.75rem 1rem;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--border);
+}
+.site-footer { border-top: 1px solid var(--border); border-bottom: 0; color: var(--muted); }
+.site-header h1 { margin: 0; font-size: 1.6rem; }
+.tagline { margin: 0.25rem 0 0; color: var(--muted); }
+
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+main:focus { outline: none; }
+
+section {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+}
+section[hidden] { display: none; }
+#board-section { grid-column: 1 / -1; }
+
+h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+h3 { margin: 0.75rem 0 0.25rem; font-size: 1.05rem; }
+.hint { color: var(--muted); margin: 0.25rem 0 0.75rem; }
+
+.announcer {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 1.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: var(--panel-bg);
+  font-weight: 600;
+}
+.announcer.error { border-left-color: var(--danger); color: var(--danger); }
+
+.field { margin: 0 0 0.6rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.sub-field { margin-left: 1.25rem; padding-left: 0.75rem; border-left: 3px solid var(--muted); }
+.field .hint { margin: 0; font-size: 0.85rem; }
+label { font-weight: 600; }
+input, select, button { font: inherit; }
+input, select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 4px;
+  border: 2px solid var(--accent);
+  cursor: pointer;
+  margin: 0.15rem 0.25rem 0.15rem 0;
+}
+button.primary, button.action { background: var(--accent); color: var(--accent-fg); }
+button.secondary { background: var(--bg); color: var(--accent); }
+button.danger { background: var(--bg); color: var(--danger); border-color: var(--danger); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button.action[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.plain-list { list-style: none; padding: 0; margin: 0; }
+.plain-list li { padding: 0.35rem 0; border-bottom: 1px solid #d0d0d0; }
+.stats { list-style: none; padding: 0; margin: 0; font-size: 1.1rem; }
+.stats li { padding: 0.15rem 0; }
+.mode-text { font-weight: 600; min-height: 1.4rem; }
+
+/* ------------------------------------------------------------ in-game layout
+   The board gets most of the screen; everything else lives in a narrow
+   sidebar. Lobby keeps the simple card grid (the sidebar wrapper is
+   display: contents there, so its sections join main's grid). */
+.sidebar { display: contents; }
+.announcer { order: -2; }
+main:not(.in-game) #game-info { order: -1; }
+
+body.in-game .site-header { padding: 0.35rem 1rem; }
+body.in-game .site-header h1 { font-size: 1.15rem; }
+body.in-game .tagline, body.in-game .site-footer { display: none; }
+
+/* The game view is exactly one screen tall: the board fills its column and
+   never scrolls with the page; only the sidebar scrolls. */
+body.in-game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+body.in-game .site-header { flex: none; }
+main.in-game {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+main.in-game > #victory-section { grid-column: 1 / -1; grid-row: 1; }
+main.in-game > #board-section {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.6rem 0.6rem;
+}
+main.in-game > .sidebar {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-right: 2px;
+}
+main.in-game .sidebar section { padding: 0.6rem 0.75rem; flex: none; }
+main.in-game .stats { font-size: 1rem; }
+
+/* Toast-style live region in game so it never pushes the board down. */
+main.in-game > .announcer {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(40rem, calc(100vw - 2rem));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+}
+main.in-game > .announcer { transition: opacity 0.4s; }
+main.in-game > .announcer.faded { opacity: 0; pointer-events: none; }
+main.in-game > .announcer:empty { padding: 0; border: 0; box-shadow: none; min-height: 0; }
+
+/* Narrow screens: board on top (still fitted to the width), sidebar below,
+   normal page scrolling. */
+@media (max-width: 56rem) {
+  body.in-game { height: auto; overflow: visible; display: block; }
+  main.in-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  main.in-game > #victory-section, main.in-game > #board-section, main.in-game > .sidebar { grid-column: 1; grid-row: auto; }
+  main.in-game > .sidebar { overflow: visible; }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ board */
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+.board-head h2 { margin: 0; font-size: 1.05rem; }
+.zoom { display: flex; gap: 0.25rem; }
+button.small { padding: 0.15rem 0.6rem; margin: 0; font-size: 0.9rem; }
+
+.board-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; max-width: 100%; display: flex; }
+/* margin:auto centres the board but still lets a zoomed-in board scroll to every edge. */
+/* --cell and --gap are set by app.js so the whole board fits the window. */
+#board { --cell: 40px; --gap: 2px; display: flex; flex-direction: column; gap: var(--gap); margin: auto; flex: none; }
+#board [role="row"] { display: flex; gap: var(--gap); }
+#board [role="gridcell"] {
+  width: var(--cell);
+  height: var(--cell);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--empty-bg);
+  color: var(--fg);
+  font-size: calc(var(--cell) * 0.26);
+  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+#board [role="gridcell"].in-range { background: var(--range-bg); }
+#board [role="gridcell"].occupied { background: var(--other-bg); font-weight: 700; }
+#board [role="gridcell"].self { background: var(--self-bg); color: var(--self-fg); font-weight: 700; }
+#board [role="gridcell"].selected { box-shadow: inset 0 0 0 2px var(--focus); }
+#board.targeting [role="gridcell"] { cursor: crosshair; }
+#board [role="gridcell"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; z-index: 1; position: relative; }
+.cell-flag { font-size: calc(var(--cell) * 0.46); }
+.cell-tag { font-size: calc(var(--cell) * 0.24); }
+
+/* Medium tiles: flag only. Small tiles: solid markers, no text. */
+#board[data-density="flag"] .cell-tag { display: none; }
+#board[data-density="flag"] .cell-flag { font-size: calc(var(--cell) * 0.62); }
+#board[data-density="dot"] .cell-flag, #board[data-density="dot"] .cell-tag { display: none; }
+#board[data-density="dot"] [role="gridcell"] { border: 0; border-radius: 1px; background: #e4e6ea; }
+#board[data-density="dot"] [role="gridcell"].in-range { background: #b7d3f2; }
+#board[data-density="dot"] [role="gridcell"].occupied { background: #c27c00; }
+#board[data-density="dot"] [role="gridcell"].self { background: var(--self-bg); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--self-bg); position: relative; z-index: 2; }
+#board[data-gap="0"] [role="gridcell"] { border-radius: 0; box-shadow: inset -1px -1px 0 var(--bg); }
+#board[data-density="dot"] [role="gridcell"].selected { box-shadow: 0 0 0 2px var(--focus); position: relative; z-index: 1; }
+
+/* ------------------------------------------------------------- tile menu */
+.tile-menu {
+  position: absolute;
+  z-index: 10;
+  width: 17rem;
+  max-width: calc(100% - 1rem);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  padding: 0.6rem 0.75rem;
+}
+.tile-menu[hidden] { display: none; }
+.tile-menu h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.tile-menu-detail { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.9rem; }
+.tile-menu-actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.3rem; margin-bottom: 0.4rem; }
+.tile-menu-actions button { margin: 0; text-align: left; }
+.tile-menu-actions .why { margin: -0.15rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
+
+/* ----------------------------------------------------------- roster & log */
+.roster-btn {
+  display: flex; align-items: center; gap: 0.4rem; width: 100%;
+  margin: 0; padding: 0.3rem 0.4rem; text-align: left;
+  border: 1px solid transparent; background: var(--bg); color: var(--fg);
+}
+.roster-btn:hover { border-color: var(--accent); }
+.roster-btn .muted { color: var(--muted); font-size: 0.85rem; }
+#roster li { padding: 0.1rem 0; }
+#log-details summary { cursor: pointer; }
+#log-details summary h2 { display: inline; margin: 0; font-size: 1.05rem; }
+#log-details[open] summary { margin-bottom: 0.4rem; }
+#log { max-height: 16rem; overflow: auto; }
+
+/* ------------------------------------------------ web version additions */
+#invite-link { width: 100%; font-family: var(--mono, ui-monospace, monospace); font-size: 0.85rem; }
+.host-status { margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; border-left: 4px solid var(--accent); background: var(--panel-bg); font-size: 0.9rem; }
+.host-status.error { border-left-color: var(--danger); color: var(--danger); }
+#saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+#saved-list li span { flex: 1 1 12rem; }

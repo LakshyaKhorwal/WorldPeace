@@ -1,0 +1,75 @@
+/* Country avatars for WorldPeace: the same 61 entries as
+ * install/src/worldpeace/countries.py (ISO 3166-1 alpha-2 code + name).
+ * Flags are Unicode regional-indicator pairs built from the code.
+ */
+(function (root) {
+  "use strict";
+  var RAW = [
+    ["GG", "Guernsey"],
+    ["MN", "Mongolia"],
+    ["KG", "Kyrgyzstan"],
+    ["LK", "Sri Lanka"],
+    ["AZ", "Azerbaijan"],
+    ["NO", "Norway"],
+    ["IS", "Iceland"],
+    ["MU", "Mauritius"],
+    ["CH", "Switzerland"],
+    ["SA", "Saudi Arabia"],
+    ["GB", "United Kingdom"],
+    ["VU", "Vanuatu"],
+    ["RO", "Romania"],
+    ["BN", "Brunei"],
+    ["KM", "Comoros"],
+    ["LV", "Latvia"],
+    ["TD", "Chad"],
+    ["US", "United States"],
+    ["CA", "Canada"],
+    ["MX", "Mexico"],
+    ["BR", "Brazil"],
+    ["AR", "Argentina"],
+    ["CL", "Chile"],
+    ["CO", "Colombia"],
+    ["PE", "Peru"],
+    ["FR", "France"],
+    ["DE", "Germany"],
+    ["IT", "Italy"],
+    ["ES", "Spain"],
+    ["PT", "Portugal"],
+    ["NL", "Netherlands"],
+    ["BE", "Belgium"],
+    ["AT", "Austria"],
+    ["SE", "Sweden"],
+    ["FI", "Finland"],
+    ["DK", "Denmark"],
+    ["IE", "Ireland"],
+    ["PL", "Poland"],
+    ["UA", "Ukraine"],
+    ["CZ", "Czechia"],
+    ["GR", "Greece"],
+    ["TR", "Turkey"],
+    ["EG", "Egypt"],
+    ["ZA", "South Africa"],
+    ["NG", "Nigeria"],
+    ["KE", "Kenya"],
+    ["IN", "India"],
+    ["JP", "Japan"],
+    ["KR", "South Korea"],
+    ["CN", "China"],
+    ["TW", "Taiwan"],
+    ["VN", "Vietnam"],
+    ["TH", "Thailand"],
+    ["ID", "Indonesia"],
+    ["PH", "Philippines"],
+    ["MY", "Malaysia"],
+    ["SG", "Singapore"],
+    ["AU", "Australia"],
+    ["NZ", "New Zealand"],
+    ["AE", "United Arab Emirates"],
+    ["IL", "Israel"],
+  ];
+  function flag(code) {
+    return String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
+  }
+  root.WP = root.WP || {};
+  root.WP.COUNTRIES = RAW.map(function (r) { return { code: r[0], name: r[1], flag: flag(r[0]) }; });
+})(typeof window !== "undefined" ? window : globalThis);
